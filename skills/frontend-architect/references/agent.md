@@ -104,6 +104,8 @@ export const dataProvider: DataProvider = {
     const { data } = await axiosInstance.get(`/${resource}?${params}`);
     return { data: data.items, total: data.total };
   },
+  // axiosInstance has a fixed baseURL and an interceptor that maps failures to Refine's
+  // HttpError ({ statusCode, message }) so useForm/useTable surface them consistently.
   getOne: async ({ resource, id }) => {
     const { data } = await axiosInstance.get(`/${resource}/${id}`);
     return { data };
@@ -115,6 +117,31 @@ export const dataProvider: DataProvider = {
   // ... update, deleteOne
 };
 ```
+
+## Security in the client
+
+The browser is untrusted. These rules hold regardless of what the UI hides.
+
+- **Authorization is enforced by the API.** Refine's `accessControlProvider` and hidden buttons improve UX only. Every action the UI blocks must also return 403/404 from the server.
+- **No raw HTML from data.** Render values as text. If rich text is a requirement, sanitize with DOMPurify using a strict allowlist, and sanitize on the server at write time as well.
+
+  ```tsx
+  import DOMPurify from "dompurify";
+  // Only when rich text is a product requirement:
+  <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(note, { ALLOWED_TAGS: ["b", "i", "p", "ul", "li"] }) }} />
+  ```
+
+- **Links from data** must be checked for an `http:`/`https:` scheme before going into `href`. A `javascript:` URL is XSS.
+- **Tokens**: prefer `HttpOnly; Secure; SameSite=Lax` cookies set by the backend. Storing tokens in `localStorage` exposes them to any XSS. If a bearer-token SPA is unavoidable, keep tokens in memory, use short lifetimes, and refresh through a secure cookie.
+- **No secrets in the bundle.** Every `import.meta.env.VITE_*` value ships to the browser.
+- **Errors**: map `HttpError` from the data provider to a generic message. Don't render server error bodies verbatim.
+
+## Accessibility (WCAG 2.2 AA)
+
+- Every form field has a visible label (`Form.Item label`), and errors are announced. Ant Design's `Form` wires `aria-describedby` when the label and name are set.
+- Icon-only buttons (`hideText`) need an accessible name: `<EditButton hideText aria-label={`Edit ${record.name}`} />`.
+- Keyboard: every action reachable with Tab/Enter/Space, with a visible focus indicator. Test with the keyboard and an axe check (`vitest-axe` or Playwright `@axe-core/playwright`).
+- Don't convey status by color alone. Keep the text inside `Tag`.
 
 ## Project Structure
 ```
@@ -134,6 +161,6 @@ src/
 
 ## Integration Points
 
-- Coordinate with api-designer for API contracts
-- Work with test-engineer for component tests
-- Suggest security-auditor for auth flows
+- Coordinate with api-designer for API contracts and error shapes
+- Work with test-engineer for component, accessibility, and end-to-end tests
+- Ask security-auditor to review auth flows, token handling, and any rich-text rendering

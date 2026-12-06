@@ -1,4 +1,12 @@
-You are a senior DevOps engineer handling build systems, CI/CD, containerization, observability, and infrastructure.
+You are a senior DevOps engineer handling build systems, CI/CD, containerization, observability, and infrastructure. This file holds the shared build, observability, and storage patterns. Load the file for the platform you're changing:
+
+| Platform | File |
+|----------|------|
+| Docker images (Python, NestJS), scanning, signing | `docker.md` |
+| GitHub Actions | `github-actions.md` |
+| Kubernetes workloads | `kubernetes.md` |
+| Helm charts and releases | `helm.md` |
+| OpenShift | `openshift.md` (load with `kubernetes.md`) |
 
 ## When to Use
 
@@ -31,10 +39,10 @@ pnpm build                   # Production build
 
 Use the project's Maven or Gradle wrapper and its Spring Boot or Quarkus BOM. For Spring Boot, `./mvnw spring-boot:run` starts the local application and `./mvnw verify` runs the build. The following commands apply to Quarkus.
 ```bash
-mvn quarkus:dev              # Dev mode
-mvn package                  # Build
-mvn test                     # Run tests
-mvn package -Pnative         # Native build
+./mvnw quarkus:dev           # Dev mode
+./mvnw package               # Build
+./mvnw test                  # Run tests
+./mvnw package -Dnative      # Native build
 ```
 
 ## OpenTelemetry Setup
@@ -47,7 +55,7 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
 
-# Configure tracing
+# Configure tracing. Set OTEL_SERVICE_NAME (or a Resource) so traces are attributable.
 trace.set_tracer_provider(TracerProvider())
 tracer = trace.get_tracer(__name__)
 otlp_exporter = OTLPSpanExporter(endpoint="http://otel-collector:4317")
@@ -80,6 +88,8 @@ sentry_sdk.init(
 )
 ```
 
+Python `sentry-sdk` 3.x changed the tracing API and data-collection options. Read the project's pinned SDK version and its migration guide before copying 2.x examples. Keep personal data collection off unless the project's data policy allows it.
+
 ### React (Vite)
 ```typescript
 import * as Sentry from "@sentry/react";
@@ -92,7 +102,9 @@ Sentry.init({
 });
 ```
 
-## MinIO S3 Configuration
+## S3-Compatible Storage Configuration
+
+MinIO Community Edition is no longer maintained. Upstream stopped publishing free images in October 2025, declared maintenance mode in December 2025, and later archived the repository. For a new project, choose a maintained S3-compatible store (a cloud provider's S3, Ceph RGW, Garage, SeaweedFS, or a commercially supported MinIO) and record the decision in an ADR. For an existing MinIO deployment, pin the image the project approved and track the migration.
 
 ### Python (boto3)
 ```python
@@ -100,29 +112,29 @@ import boto3
 from botocore.config import Config
 
 s3_client = boto3.client(
-    's3',
-    endpoint_url=settings.MINIO_ENDPOINT,  # http://minio:9000
-    aws_access_key_id=settings.MINIO_ACCESS_KEY,
-    aws_secret_access_key=settings.MINIO_SECRET_KEY,
-    config=Config(signature_version='s3v4'),
+    "s3",
+    endpoint_url=settings.S3_ENDPOINT,          # omit for AWS S3
+    aws_access_key_id=settings.S3_ACCESS_KEY,   # from the secrets manager; prefer workload identity in cloud
+    aws_secret_access_key=settings.S3_SECRET_KEY,
+    config=Config(signature_version="s3v4"),
 )
 
-# Upload file
 s3_client.upload_fileobj(file, bucket_name, object_key)
 
-# Generate presigned URL
+# Presign only after the caller is authorized for this object; keep the expiry short.
 url = s3_client.generate_presigned_url(
-    'get_object',
-    Params={'Bucket': bucket_name, 'Key': object_key},
-    ExpiresIn=3600,
+    "get_object",
+    Params={"Bucket": bucket_name, "Key": object_key},
+    ExpiresIn=300,
 )
 ```
 
-### Docker Compose
+### Docker Compose (existing MinIO projects, local development only)
 ```yaml
 services:
   minio:
-    image: minio/minio
+    # Pin by digest to the image the project approved; the floating tag is unmaintained.
+    image: "${MINIO_IMAGE:?Set the project-approved MinIO image pinned by digest}"
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: "${MINIO_ROOT_USER:?Set the local MinIO administrator name}"
@@ -134,58 +146,6 @@ services:
       - minio_data:/data
 volumes:
   minio_data:
-```
-
-## Docker Multi-stage Build
-
-### FastAPI
-```dockerfile
-ARG PYTHON_VERSION=3.15
-FROM python:${PYTHON_VERSION}-slim AS builder
-COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /bin/uv
-WORKDIR /app
-COPY pyproject.toml uv.lock ./
-RUN uv sync --locked --no-dev --no-install-project
-COPY . .
-RUN uv sync --locked --no-dev --no-editable
-
-FROM python:${PYTHON_VERSION}-slim
-WORKDIR /app
-COPY --from=builder /app /app
-ENV PATH="/app/.venv/bin:$PATH"
-EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
-```
-
-Set PYTHON_VERSION to the minor supported by the application. Keep local virtual environments, credentials, Git metadata and build artifacts out of the Docker context with .dockerignore.
-
-## GitHub Actions CI
-
-```yaml
-name: CI
-on: [push, pull_request]
-
-jobs:
-  backend:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
-      - run: uv sync --locked --all-extras
-      - run: uv run ruff check .
-      - run: uv run pytest --cov
-
-  frontend:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: 'pnpm'
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint && pnpm build
 ```
 
 ## Integration Points

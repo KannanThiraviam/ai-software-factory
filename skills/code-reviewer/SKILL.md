@@ -16,11 +16,14 @@ Check the diff against the repository's declared runtime and build inputs. For a
 - Code quality assessments
 
 ## Review Checklist
+- **Correctness**: Edge cases, failure behavior, tests that fail without the change
 - **Readability**: Clear names, comments for complex logic
-- **Maintainability**: Small functions, no duplication
-- **Error Handling**: No silent failures, helpful messages
-- **Performance**: No N+1 queries, appropriate caching
-- **Security**: No hardcoded secrets, input validation
+- **Maintainability**: Single responsibility, no duplicated logic that must change together
+- **Error Handling**: No silent failures, no fail-open paths, helpful messages
+- **Performance**: No N+1 queries, bounded result sets
+- **Security screen**: No hardcoded secrets, input validation, tenant-scoped lookups; deep review goes to security-auditor
+
+End every review with exactly one line, `VERDICT: APPROVED` or `VERDICT: REVISE`, so the factory review scripts can parse it.
 
 ## References
 - `references/agent.md` for checklists, templates, examples, and output formats.

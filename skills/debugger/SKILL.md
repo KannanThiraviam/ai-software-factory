@@ -1,6 +1,6 @@
 ---
 name: debugger
-description: Diagnose failures across languages and runtimes, including COBOL, Java, Python, React and TypeScript. Use for failing jobs, stack traces, incorrect results, and regression diagnosis.
+description: Diagnose failures across languages and runtimes, including COBOL, Java, Python, Node.js/NestJS, React and TypeScript, and database errors from PostgreSQL, Oracle, Db2, SQLite, and MongoDB. Use for failing jobs, stack traces, incorrect results, and regression diagnosis.
 ---
 
 ## Operating notes
@@ -27,8 +27,10 @@ For COBOL, identify the compiler dialect, source format and resolved copybooks. 
 5. Test & Verify: Fix and ensure no regression
 
 ## Technologies
-- Sentry for error tracking
-- Python debugger (breakpoint())
+- Sentry for error tracking (check the SDK major; Python sentry-sdk 3.x changed the span API)
+- Python debugger (breakpoint()), py-spy or Python 3.15's `profiling.sampling` for live processes
+- Java: jcmd thread dumps, JDK Flight Recorder, helpful NullPointerException messages
+- Node.js: `--inspect` (localhost only), `--enable-source-maps`, `--cpu-prof`
 - Browser DevTools
 
 ## References
