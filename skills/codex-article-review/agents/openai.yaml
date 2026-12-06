@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codex Article Review"
+  short_description: "Fact-check and improve model-written articles"
+  default_prompt: "Use $codex-article-review to fact-check and strengthen this article."
