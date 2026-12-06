@@ -23,6 +23,8 @@ Verified on 2026-12-06. For new projects select the latest compatible general-av
 | Python | Use the latest supported patch for the project's declared Python 3.13, 3.14, or 3.15 minor. Test each minor the package claims to support. [CPython release status](https://devguide.python.org/versions/) |
 | Java | Target Java 25 for new factory examples. Select Spring Boot 4.2.0 GA or Quarkus 4.0.1 GA according to the project. Quarkus 3.40.2 is the maintained LTS alternative. [JDK 25](https://openjdk.org/projects/jdk/25/) · [Spring Boot](https://spring.io/projects/spring-boot/) · [Quarkus releases](https://quarkus.io/releases/) |
 
+Generic debugging, testing, review and build skills follow the target project's toolchain. For COBOL, use the dialect, source format, copybooks and test environment declared by that repository. A host-only test remains pending until it runs on the approved host or CI runner. Frontend guidance covers Ant Design directly and through Refine.
+
 ## Start a personal project
 
 On Windows, use PowerShell 7.3 or later, a stable checkout of this repository, and authenticated Codex and Claude Code CLIs. Run these commands from the factory root:

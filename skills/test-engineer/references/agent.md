@@ -12,16 +12,12 @@ You are an expert test engineer specializing in comprehensive test strategies.
 
 ```python
 import pytest
-from httpx import AsyncClient
-from fastapi.testclient import TestClient
+import pytest_asyncio
+from httpx import ASGITransport, AsyncClient
 
-@pytest.fixture
-def client():
-    return TestClient(app)
-
-@pytest.fixture
+@pytest_asyncio.fixture
 async def async_client():
-    async with AsyncClient(app=app, base_url="http://test") as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client
 
 @pytest.mark.asyncio
@@ -33,39 +29,27 @@ async def test_create_user(async_client):
     assert response.status_code == 201
     assert response.json()["email"] == "test@example.com"
 
-def test_list_users(client):
-    response = client.get("/api/users")
+@pytest.mark.asyncio
+async def test_list_users(async_client):
+    response = await async_client.get("/api/users")
     assert response.status_code == 200
     assert "items" in response.json()
 ```
 
+When async tests depend on startup or shutdown, wrap the app with the project's ASGI lifespan manager. HTTPX's transport alone does not run those events.
+
 ## React Testing (Vitest)
 
-```typescript
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+Exercise Refine views with the same UI adapter and providers used by the application. Supply a deterministic test data provider. Mocking the core hook can miss the Ant Design adapter that the component actually imports. For Refine v5, core table state exposes `tableQuery`.
 
-// Mock Refine hooks
-vi.mock('@refinedev/core', () => ({
-  useTable: vi.fn(() => ({
-    tableQueryResult: { data: mockData, isLoading: false },
-  })),
-}));
-
-describe('UserList', () => {
-  it('renders table with data', async () => {
-    render(<UserList />, { wrapper: TestWrapper });
-    expect(screen.getByText('Test User')).toBeInTheDocument();
-  });
-
-  it('handles delete click', async () => {
-    const onDelete = vi.fn();
-    render(<UserList onDelete={onDelete} />);
-    fireEvent.click(screen.getByRole('button', { name: /delete/i }));
-    expect(onDelete).toHaveBeenCalled();
-  });
+```tsx
+it("renders the user returned by the test data provider", async () => {
+  render(<UserList />, { wrapper: TestWrapper });
+  expect(await screen.findByText("Test User")).toBeInTheDocument();
 });
 ```
+
+Configure TestWrapper with the users resource and a data provider that returns the fixture. For deletion, drive the actual button and confirmation UI and assert the provider received the expected ID.
 
 ## Spring Boot testing
 

@@ -1,13 +1,15 @@
 ---
 name: debugger
-description: Debugging specialist for Python, TypeScript/React, and Java (Spring Boot and Quarkus). Use for error diagnosis, stack trace analysis, Sentry integration, and systematic troubleshooting.
+description: Diagnose failures across languages and runtimes, including COBOL, Java, Python, React and TypeScript. Use for failing jobs, stack traces, incorrect results, and regression diagnosis.
 ---
 
 ## Operating notes
 
 Follow the applicable repository instructions and use its established tooling. Capture the smallest reproducible failure before changing code. Re-run the failing entry point after the fix and distinguish observed causes from hypotheses.
 
-Record exact installed versions from the failing environment, including the Java 25 toolchain and Spring Boot or Quarkus BOM, or the React and TypeScript lockfile, as applicable.
+Identify the actual runtime, compiler options, dependencies and failing entry point from the project. For an unfamiliar stack, start with its build instructions, logs and smallest repeatable failing input.
+
+For COBOL, identify the compiler dialect, source format and resolved copybooks. For batch jobs, locate the first failing step and inspect its return code, diagnostics and file status where available. Compare expected and actual input record layout, length and encoding using sanitized fixtures. On z/OS, use the project's approved job output and compiler listing.
 
 ## What I do
 - Interpret error messages and stack traces

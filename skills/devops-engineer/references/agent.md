@@ -132,26 +132,32 @@ services:
       - "127.0.0.1:9001:9001"
     volumes:
       - minio_data:/data
+volumes:
+  minio_data:
 ```
 
 ## Docker Multi-stage Build
 
 ### FastAPI
 ```dockerfile
-FROM python:3.14-slim as builder
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
+ARG PYTHON_VERSION=3.15
+FROM python:${PYTHON_VERSION}-slim AS builder
+COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /bin/uv
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev
-
-FROM python:3.14-slim
-WORKDIR /app
-COPY --from=builder /app/.venv /app/.venv
+RUN uv sync --locked --no-dev --no-install-project
 COPY . .
+RUN uv sync --locked --no-dev --no-editable
+
+FROM python:${PYTHON_VERSION}-slim
+WORKDIR /app
+COPY --from=builder /app /app
 ENV PATH="/app/.venv/bin:$PATH"
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
+
+Set PYTHON_VERSION to the minor supported by the application. Keep local virtual environments, credentials, Git metadata and build artifacts out of the Docker context with .dockerignore.
 
 ## GitHub Actions CI
 
@@ -163,18 +169,18 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10
-      - run: uv sync --all-extras
+      - run: uv sync --locked --all-extras
       - run: uv run ruff check .
       - run: uv run pytest --cov
 
   frontend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: 'pnpm'

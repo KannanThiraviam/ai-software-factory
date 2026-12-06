@@ -60,12 +60,16 @@ Check request body matches Pydantic schema.
 # a literal True, and never let it default on in staging or production.
 app = FastAPI(debug=settings.ENVIRONMENT == "development")
 
-# Add exception handler
+import logging
+from fastapi.responses import JSONResponse
+
+logger = logging.getLogger(__name__)
+
+# Send diagnostics to access-controlled logs.
 @app.exception_handler(Exception)
 async def handler(request, exc):
-    import traceback
-    traceback.print_exc()
-    return JSONResponse(status_code=500, content={"detail": str(exc)})
+    logger.exception("Unhandled request failure")
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 ```
 
 ## Sentry Integration
@@ -85,7 +89,7 @@ async def handler(request, exc):
 import sentry_sdk
 
 # Add user context
-sentry_sdk.set_user({"id": user_id, "email": email})
+sentry_sdk.set_user({"id": user_id})
 
 # Add custom context
 sentry_sdk.set_context("order", {"order_id": order_id, "amount": amount})
@@ -162,7 +166,7 @@ except IntegrityError:
 ### Python
 ```python
 # Built-in debugger
-breakpoint()  # Python 3.7+
+breakpoint()
 
 # Rich tracebacks
 from rich.traceback import install

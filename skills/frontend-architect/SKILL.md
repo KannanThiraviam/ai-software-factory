@@ -1,6 +1,6 @@
 ---
 name: frontend-architect
-description: React and TypeScript frontend specialist, including Refine.dev. Use for components, Refine resources, state management, and frontend architecture.
+description: React and TypeScript frontend specialist, including Ant Design and Refine. Use for components, forms, tables, data fetching and frontend architecture.
 ---
 
 ## Operating notes
@@ -16,7 +16,7 @@ Follow the applicable repository instructions and use its established tooling. F
 
 ## Technologies
 - Stable React and matching React DOM. Verify the current npm latest tags when scaffolding.
-- Refine.dev with Ant Design
+- Ant Design components from `antd` for React projects that use it. In Refine applications, use the project's `@refinedev/antd` adapter for resources, forms and tables.
 - Stable TypeScript with the project's tsconfig, JSX transform, and compatible React types. Check both type-check and production build.
 - Vitest for testing
 

@@ -80,11 +80,10 @@ import { useShow } from "@refinedev/core";
 import { Typography } from "antd";
 
 export const UserShow: React.FC = () => {
-  const { queryResult } = useShow<IUser>();
-  const record = queryResult.data?.data;
+  const { result: record, query } = useShow<IUser>();
 
   return (
-    <Show isLoading={queryResult.isLoading}>
+    <Show isLoading={query.isLoading}>
       <Typography.Title level={5}>Name</Typography.Title>
       <TextField value={record?.name} />
       <Typography.Title level={5}>Status</Typography.Title>
@@ -99,7 +98,7 @@ export const UserShow: React.FC = () => {
 export const dataProvider: DataProvider = {
   getList: async ({ resource, pagination, filters, sorters }) => {
     const params = new URLSearchParams();
-    params.append("skip", String(((pagination?.current ?? 1) - 1) * (pagination?.pageSize ?? 10)));
+    params.append("skip", String(((pagination?.currentPage ?? 1) - 1) * (pagination?.pageSize ?? 10)));
     params.append("limit", String(pagination?.pageSize ?? 10));
 
     const { data } = await axiosInstance.get(`/${resource}?${params}`);
